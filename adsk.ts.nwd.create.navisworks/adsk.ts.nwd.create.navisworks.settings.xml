@@ -19,6 +19,10 @@
   <!-- Copy source file's system comment to the export file's system comment; accepted values are True/False -->
   <CopySystemComment>False</CopySystemComment>
 
+  <!-- Delete the NWD and NWC files from the local export folder after they are uploaded to Vault; accepted values are True/False -->
+  <!-- Keep True, if the files are consumed from Vault, e.g., by Autodesk Forma or Fusion Manage, not on the client that created them. -->
+  <DeleteLocalNwdFiles>True</DeleteLocalNwdFiles>
+
   <!-- Export destination. Leave empty to export next to the source file. -->
   <!-- Absolute:   $/Designs/Exports -->
   <!-- Relative up:    ..\Exports  or  ..\..\Exports  (.. = one level up per segment) -->

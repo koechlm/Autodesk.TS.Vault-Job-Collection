@@ -34,6 +34,10 @@ namespace adsk.ts.nwd.create.navisworks
         [XmlElement("ExportFormats")]
         public string ExportFormats;
 
+        // True (default, also if missing) deletes the uploaded NWD/NWC files from the local export folder
+        [XmlElement("DeleteLocalNwdFiles")]
+        public string DeleteLocalNwdFiles;
+
         [XmlElement("NwdTemplate")]
         public string NwdTemplate;
 

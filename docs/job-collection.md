@@ -297,9 +297,11 @@ Launches a Navisworks Manage automation instance, opens the source file (or appe
 |---|---|
 | `NWD` | `<source>.<ext>.nwd` + optionally `<source>.<ext>.nwc` |
 | `NWD, DWF` (or `NWD+DWF`) | `<source>.<ext>.nwd` + `<source>.<ext>.dwf` + optionally `<source>.<ext>.nwc` |
-| `DWF` | `<source>.<ext>.dwf` only; the NWD and NWC are deleted and not uploaded |
+| `DWF` | `<source>.<ext>.dwf` only; no NWD is saved, and the NWC by-product is deleted after Navisworks shut down and not uploaded |
 
 NWC files, when present, are uploaded as additional `DesignRepresentation` attachments.
+
+**Local clean-up:** after the upload the job removes the exported files from the local export folder. The DWF is always removed, because Vault renders it from the file store. The NWD and NWC files are removed unless `DeleteLocalNwdFiles` is `False`. Files Navisworks still locks are deleted after Navisworks has shut down, with a short retry; a file that stays locked is logged as a warning and does not fail the job.
 
 ### Settings — `adsk.ts.nwd.create.navisworks.settings.xml`
 
@@ -310,6 +312,7 @@ NWC files, when present, are uploaded as additional `DesignRepresentation` attac
 | `ExportFormats` | `NWD`, `DWF` | Comma-separated list. `NWD` creates the NWD file; `DWF` exports a DWF via the Navisworks `LcDwfExporterPlugin`. `NWD, DWF` creates both; `DWF` alone uploads only the DWF. The former value `NWD+DWF` is still accepted and equals `NWD, DWF`. |
 | `NwdTemplate` | Vault path | Vault path to an NWD file to use as a base template (e.g. `$/Templates/Navisworks/Standard-Vertical-Z.nwd`). When set, Navisworks opens the template first and then appends the source file. Leave empty to open the source file directly. **Note:** using a template adds an additional Vault reference to the resulting NWD file. |
 | `CopySystemComment` | `True` / `False` | See [CopySystemComment logic](#copysystemcomment-logic) below. |
+| `DeleteLocalNwdFiles` | `True` / `False` | Default `True` (also if the element is missing). Deletes the NWD and NWC files from the local export folder after the upload, as they are typically consumed from Vault by Autodesk Forma or Fusion Manage, not on the client that created them. Set to `False` to keep them. The DWF is always deleted locally after the upload, because Vault renders it from the file store. |
 | `ExportPath` | Vault path | Optional export destination. See [Export Path Configuration](#export-path-configuration-exportpath). |
 | `OutputPath` | Path | Optional local folder for post-upload file copy. |
 

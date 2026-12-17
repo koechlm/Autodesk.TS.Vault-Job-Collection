@@ -235,6 +235,8 @@ namespace adsk.ts.nwd.create.navisworks
                         }
                     }
 
+                    List<string> mByProducts = new List<string>();
+
                     mTrace.IndentLevel += 1;
                     mTrace.WriteLine("NWD Export starts...");
 
@@ -270,8 +272,11 @@ namespace adsk.ts.nwd.create.navisworks
 
                         }
 
-                        //save the new navisworks
-                        mNavisworksAutomation.SaveFile(mNwdName);
+                        //save the new navisworks; DWF only exports straight from the open document, so no NWD is written
+                        if (withNwd)
+                        {
+                            mNavisworksAutomation.SaveFile(mNwdName);
+                        }
 
                         //export DWF
                         if (withDwf)
@@ -285,12 +290,7 @@ namespace adsk.ts.nwd.create.navisworks
                         System.IO.FileInfo mExportFileInfo = new System.IO.FileInfo(mNwdName);
                         if (!withNwd)
                         {
-                            // DWF only: the NWD is a by-product and is not uploaded
-                            if (mExportFileInfo.Exists)
-                            {
-                                mExportFileInfo.IsReadOnly = false;
-                                mExportFileInfo.Delete();
-                            }
+                            // DWF only: no NWD is written and none is uploaded
                         }
                         else if (mExportFileInfo.Exists)
                         {
@@ -323,17 +323,11 @@ namespace adsk.ts.nwd.create.navisworks
                         System.IO.FileInfo mNwcInfo = new System.IO.FileInfo(mNWC);
                         if (!withNwd)
                         {
-                            // DWF only: the NWC is a by-product like the NWD and is neither kept nor uploaded
+                            // DWF only: the NWC is a by-product and is neither kept nor uploaded;
+                            // Navisworks may still lock it, so it is deleted after Navisworks shut down (finally block)
                             string mNwcExport = System.IO.Path.Combine(exportDir, System.IO.Path.GetFileName(mDocPath) + ".nwc");
-                            foreach (string mNwcPath in new[] { mNWC, mNwcExport })
-                            {
-                                if (System.IO.File.Exists(mNwcPath))
-                                {
-                                    System.IO.FileInfo mNwcDelete = new FileInfo(mNwcPath);
-                                    mNwcDelete.IsReadOnly = false;
-                                    mNwcDelete.Delete();
-                                }
-                            }
+                            mByProducts.Add(mNWC);
+                            mByProducts.Add(mNwcExport);
                         }
                         else if (mDocInfo.Exists)
                         {
@@ -366,6 +360,13 @@ namespace adsk.ts.nwd.create.navisworks
                     finally
                     {
                         mNavisworksDispose();
+
+                        // Navisworks has shut down; remove files that are not part of the requested output
+                        if (!withNwd)
+                        {
+                            mByProducts.Add(mNwdName);
+                        }
+                        mDeleteByProducts(mByProducts);
                     }
 
                 }
@@ -374,6 +375,17 @@ namespace adsk.ts.nwd.create.navisworks
             // process the upload of the created files
             adsktsshared.JobCommon mJobCommon = new(connection, mWsMgr, mTrace);
             mJobCommon.mUploadFiles(mFile, mFilesToUpload, settings.OutPutPath, settings.CopySystemComment == "True");
+
+            // the DWF is a visualization that Vault renders from its file store; do not leave a copy in the local export folder
+            mDeleteByProducts(mFilesToUpload.Where(f => f.EndsWith(".dwf", StringComparison.OrdinalIgnoreCase)));
+
+            // NWD/NWC files are usually consumed from Vault (e.g., Autodesk Forma, Fusion Manage); default is to delete them locally
+            bool mDeleteLocalNwd = !string.Equals((settings.DeleteLocalNwdFiles ?? "True").Trim(), "False", StringComparison.OrdinalIgnoreCase);
+            if (mDeleteLocalNwd)
+            {
+                mDeleteByProducts(mFilesToUpload.Where(f => f.EndsWith(".nwd", StringComparison.OrdinalIgnoreCase)
+                                                         || f.EndsWith(".nwc", StringComparison.OrdinalIgnoreCase)));
+            }
 
             // finalize log output
             mTrace.IndentLevel = 1;
@@ -393,6 +405,38 @@ namespace adsk.ts.nwd.create.navisworks
             }
 
             return mNavisworksAutomation;
+        }
+
+        /// <summary>
+        /// Deletes temporary export files; retries briefly as the Navisworks process may release its file handles with a delay.
+        /// A file that remains locked is logged but does not fail the job.
+        /// </summary>
+        private void mDeleteByProducts(IEnumerable<string> paths)
+        {
+            foreach (string path in paths.Distinct())
+            {
+                for (int attempt = 1; attempt <= 5; attempt++)
+                {
+                    try
+                    {
+                        if (!System.IO.File.Exists(path)) break;
+                        System.IO.FileInfo info = new FileInfo(path);
+                        info.IsReadOnly = false;
+                        info.Delete();
+                        mTrace.WriteLine("Deleted temporary file: " + path);
+                        break;
+                    }
+                    catch (IOException) when (attempt < 5)
+                    {
+                        System.Threading.Thread.Sleep(1000);
+                    }
+                    catch (Exception ex)
+                    {
+                        mTrace.WriteLine("Warning: could not delete temporary file " + path + ": " + ex.Message);
+                        break;
+                    }
+                }
+            }
         }
 
         private void mNavisworksDispose()

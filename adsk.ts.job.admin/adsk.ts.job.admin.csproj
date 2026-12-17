@@ -11,6 +11,9 @@
     <UseWPF>true</UseWPF>
     <SignAssembly>True</SignAssembly>
     <AssemblyOriginatorKeyFile>Key.snk</AssemblyOriginatorKeyFile>
+    <Version>32.3.1</Version>
+    <AssemblyVersion>32.3.1.0</AssemblyVersion>
+    <FileVersion>32.3.1.0</FileVersion>
     <Company>MyCompany</Company>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
   </PropertyGroup>

@@ -29,6 +29,7 @@ namespace adsk.ts.job.admin
             ["InventorPresetName"] = "Inventor preset names",
             ["FMSync"] = "Fusion Manage sync",
             ["NwdTemplate"] = "NWD template",
+            ["DeleteLocalNwdFiles"] = "Delete local NWD/NWC files",
             ["DxfSheetName"] = "DXF sheet name",
             ["PdfIncludeDxfSheet"] = "Include DXF sheet in PDF",
             ["ConversionEngine"] = "Conversion engine",

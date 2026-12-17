@@ -3,7 +3,7 @@
   <PropertyGroup>
     <!-- Release 2027.3.0. Keep MsiProductVersion in sync with the installer repo Directory.Build.props. -->
     <JobCollectionReleaseVersion>2027.3.0</JobCollectionReleaseVersion>
-    <MsiProductVersion>32.3.0</MsiProductVersion>
+    <MsiProductVersion>32.3.1</MsiProductVersion>
     <Version>32.3.0</Version>
     <AssemblyVersion>32.3.0.0</AssemblyVersion>
     <FileVersion>32.3.0.0</FileVersion>
