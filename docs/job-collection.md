@@ -194,7 +194,7 @@ Provides helpers for Inventor project-file (`.ipj`) management:
 ### What it does
 Assigns or updates a Fusion Manage (Fusion Operations) item for the triggering Vault file.
 
-1. The job skips non-file entities and files in the categories `Reference`, `Phantom`, and `Substitute`, and files classified as `DesignVisualization`, `DesignRepresentation`, or `ConfigurationFactory`.
+1. The job skips non-file entities; files whose File BOM root component has BOM structure `Reference` or `Phantom`; and files classified as `DesignVisualization`, `DesignRepresentation`, `ConfigurationFactory`, or `DesignSubstitute`.
 2. For files classified as `DesignDocument` the job locates the primary parent file (via dependency associations) and promotes that file instead.
 3. It calls `ItemService.AddFilesToPromote` with `ItemAssignAll = Yes`, executes `PromoteComponentOrder` for primary and non-primary components, then commits all unlocked items with `UpdateAndCommitItems`.
 4. If `FMSync = True` and an `ExternalSyncService` is available, the job submits an `Adsk.UploadItem` task to Fusion Manage for each created or updated item.

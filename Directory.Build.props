@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project>
+  <PropertyGroup>
+    <!-- Release 2027.3.0. Keep MsiProductVersion in sync with the installer repo Directory.Build.props. -->
+    <JobCollectionReleaseVersion>2027.3.0</JobCollectionReleaseVersion>
+    <MsiProductVersion>32.3.0</MsiProductVersion>
+    <Version>32.3.0</Version>
+    <AssemblyVersion>32.3.0.0</AssemblyVersion>
+    <FileVersion>32.3.0.0</FileVersion>
+    <InformationalVersion>$(JobCollectionReleaseVersion)</InformationalVersion>
+  </PropertyGroup>
+
+  <!--
+    Vault SDK Core DLL folder (Autodesk Vault 2027.2 SDK).
+    Default install: C:\Program Files\Autodesk\Autodesk Vault 2027.2 SDK\bin\x64\Core
+    Override: dotnet build -p:VaultSdkCorePath="D:\other\bin\x64\Core"
+  -->
+  <PropertyGroup>
+    <VaultSdkRoot Condition="'$(VaultSdkRoot)' == ''">$(ProgramW6432)\Autodesk\Autodesk Vault 2027.2 SDK</VaultSdkRoot>
+    <VaultSdkRepoReferencesPath>$(MSBuildThisFileDirectory)SDK References</VaultSdkRepoReferencesPath>
+    <VaultSdkCorePath Condition="'$(VaultSdkCorePath)' == ''">$(VaultSdkRoot)\bin\x64\Core</VaultSdkCorePath>
+    <VaultSdkCorePath Condition="'$(VaultSdkCorePath)' == '$(VaultSdkRoot)\bin\x64\Core' and !Exists('$(VaultSdkCorePath)\Autodesk.Connectivity.WebServices.dll')">$(VaultSdkRepoReferencesPath)</VaultSdkCorePath>
+  </PropertyGroup>
+</Project>

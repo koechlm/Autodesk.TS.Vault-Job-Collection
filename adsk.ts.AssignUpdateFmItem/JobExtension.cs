@@ -28,18 +28,18 @@ namespace adsk.ts.assignupdateitem
         private static string JOB_TYPE = "adsk.ts.assignupdateitem";
 
         #region custom variables
-        private static readonly List<string> mExcludedCategories = new List<string>()
+        private static readonly HashSet<BOMStructureEnum> mExcludedBomStructures = new HashSet<BOMStructureEnum>()
         {
-            "Reference",
-            "Phantom",
-            "Substitute"
+            BOMStructureEnum.Reference,
+            BOMStructureEnum.Phantom,
         };
 
         private static readonly List<FileClassification> mExcludedFileCls = new()
         {
             FileClassification.DesignVisualization,
             FileClassification.DesignRepresentation,
-            FileClassification.ConfigurationFactory
+            FileClassification.ConfigurationFactory,
+            FileClassification.DesignSubstitute
         };
 
         private static Settings mSettings = Settings.Load();
@@ -49,6 +49,7 @@ namespace adsk.ts.assignupdateitem
         Connection connection = null;
         WebServiceManager mWsMgr = null;
         Autodesk.Connectivity.WebServices.File mFile = null;
+        private Dictionary<long, bool> mExcludedBomStructureByFileId;
 
         // Fusion Manage config name
         private const string mFMConfigName = "Adsk.Vault.ExternalSyncTask.FusionManage";
@@ -72,6 +73,7 @@ namespace adsk.ts.assignupdateitem
                 //pick up this job's context
                 connection = context.Connection;
                 mWsMgr = connection.WebServiceManager;
+                mExcludedBomStructureByFileId = new Dictionary<long, bool>();
 
                 // Vault option saved by the job administration overrides the local settings file
                 mSettings = Settings.Load(mWsMgr);
@@ -190,13 +192,63 @@ namespace adsk.ts.assignupdateitem
 
         private bool mShouldSkipFile(Autodesk.Connectivity.WebServices.File file)
         {
-            if (mExcludedCategories.Contains(file.Cat.CatName))
+            if (mIsExcludedByFileBomStructure(file))
                 return true;
 
             if (mExcludedFileCls.Contains(file.FileClass))
                 return true;
 
             return false;
+        }
+
+        /// <summary>
+        /// Skips promote when the file's own File BOM root component has Reference or Phantom BOM structure
+        /// (same source as Inventor/SolidWorks BOM structure, not Vault category names).
+        /// </summary>
+        private bool mIsExcludedByFileBomStructure(Autodesk.Connectivity.WebServices.File file)
+        {
+            if (file == null || mWsMgr == null)
+                return false;
+
+            if (mExcludedBomStructureByFileId != null &&
+                mExcludedBomStructureByFileId.TryGetValue(file.Id, out bool cached))
+            {
+                return cached;
+            }
+
+            bool excluded = false;
+            try
+            {
+                BOM fileBom = mWsMgr.DocumentService.GetBOMByFileId(file.Id);
+                BOMComp rootComponent = mGetRootBomComponent(fileBom);
+                if (rootComponent != null)
+                {
+                    excluded = mExcludedBomStructures.Contains(rootComponent.BOMStruct);
+                }
+            }
+            catch
+            {
+                // No File BOM (e.g. non-CAD files) — do not exclude on BOM structure.
+            }
+
+            if (mExcludedBomStructureByFileId != null)
+            {
+                mExcludedBomStructureByFileId[file.Id] = excluded;
+            }
+
+            return excluded;
+        }
+
+        /// <summary>
+        /// Root component in a file BOM (local component, not a child file xref).
+        /// </summary>
+        private static BOMComp mGetRootBomComponent(BOM fileBom)
+        {
+            if (fileBom?.CompArray == null || fileBom.CompArray.Length == 0)
+                return null;
+
+            BOMComp root = fileBom.CompArray.FirstOrDefault(c => c.XRefId == -1);
+            return root ?? fileBom.CompArray[0];
         }
 
         /// <summary>
